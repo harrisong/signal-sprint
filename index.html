@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal Sprint</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; background:#101725; color:#eff6ff; font:1.1rem system-ui; text-align:center }
+main { max-width:28rem; margin:auto; padding:1rem }
+h1 { color:#88ffc8 }
+#board { display:grid; grid-template-columns:repeat(3,1fr); gap:.5rem; margin:1rem 0 }
+button { font:inherit; cursor:pointer; border:0; border-radius:.65rem; padding:.7rem 1rem }
+#board button { aspect-ratio:1; color:white; background:#34435a; font-size:2rem; touch-action:manipulation }
+#board .lit { color:#102319; background:#88ffc8 }
+aside { border-top:1px solid #45536b; padding:1rem; margin-top:2rem; font-size:.9rem }
+</style>
+<main>
+<h1>Signal Sprint</h1>
+<p>Tap the glowing star or press its number. Each hit earns a point. A miss costs one. How many can you catch in 20 seconds?</p>
+<button id="start">Start round</button>
+<p>Score: <b id="score">0</b> · Time: <b id="time">20</b>s</p>
+<div id="board" aria-label="Playing field"></div>
+<p id="message" role="status">Ready to play.</p>
+<aside aria-label="Sponsor placement"><strong>Sponsored placement</strong><br>This space is available for a sponsor.</aside>
+</main>
+<script>
+const board = document.querySelector('#board');
+const start = document.querySelector('#start');
+const score = document.querySelector('#score');
+const time = document.querySelector('#time');
+const message = document.querySelector('#message');
+let target = -1, points = 0, deadline = 0, timer;
+const tiles = Array.from({length:9}, (_, index) => {
+  const tile = document.createElement('button');
+  tile.disabled = true;
+  tile.textContent = index + 1;
+  tile.onclick = () => hit(index);
+  board.append(tile);
+  return tile;
+});
+function light(index) {
+  target = index;
+  tiles.forEach((tile, i) => {
+    tile.classList.toggle('lit', i === target);
+    tile.textContent = i === target ? `★ ${i+1}` : i+1;
+  });
+}
+function tick() {
+  const remaining = Math.max(0, Math.ceil((deadline-performance.now())/1000));
+  time.textContent = remaining;
+  if (remaining) return;
+  clearInterval(timer);
+  deadline = 0;
+  light(-1);
+  tiles.forEach(tile => tile.disabled = true);
+  start.disabled = false;
+  start.textContent = 'Play again';
+  message.textContent = `Round complete: ${points} points.`;
+}
+function hit(index) {
+  if (!deadline) return;
+  tick();
+  if (!deadline) return;
+  if (index === target) {
+    points++;
+    light((target+1+Math.floor(Math.random()*8))%9);
+  } else points = Math.max(0, points-1);
+  score.textContent = points;
+}
+start.onclick = () => {
+  points = 0;
+  score.textContent = points;
+  start.disabled = true;
+  tiles.forEach(tile => tile.disabled = false);
+  light(Math.floor(Math.random()*9));
+  message.textContent = 'Round in progress.';
+  deadline = performance.now()+20000;
+  tick();
+  timer = setInterval(tick,100);
+};
+document.addEventListener('keydown', event => {
+  if (!event.repeat && !event.ctrlKey && !event.altKey && !event.metaKey && /^[1-9]$/.test(event.key)) hit(Number(event.key)-1);
+});
+</script>
+</html>
